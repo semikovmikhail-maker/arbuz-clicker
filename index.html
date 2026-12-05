@@ -78,8 +78,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sk.on{box-shadow:inset 0 0 0 3px var(--acc)}
 .cs{position:relative}
 .cs.have{opacity:.6}
-.friends{position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:0 10px;pointer-events:none}
-.fav{width:74px;text-align:center;color:#fff;font-size:12px;line-height:1.2}
+.friends{position:absolute;inset:0;pointer-events:none;z-index:2}
+.fav{position:absolute;width:clamp(70px,13vw,120px);text-align:center;color:#fff;font-size:12px;line-height:1.2;filter:drop-shadow(0 6px 8px #0006);transition:top .3s,left .3s,right .3s}
+.fav.l{left:clamp(6px,2vw,24px)}.fav.r{right:clamp(6px,2vw,24px)}
+.fav b{font-size:13px;margin-top:4px;background:#0006;border-radius:8px;padding:2px 6px}
 .fav b{display:block;font:800 12px Rubik;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fav small{opacity:.8}
 .fav.bump .av{animation:bump .25s}
 @keyframes bump{50%{transform:scale(1.2) translateY(-6px)}}
@@ -262,7 +264,7 @@ const E=[
  {id:'gold',n:'Золотая лихорадка',d:l=>`Золотые арбузы чаще и бонус дольше (${20+6*l} с)`,c:5000,k:10,max:5},
  {id:'luck',n:'Удача бахчи',d:l=>`Каждый клик: ${l}% шанс на мешок семечек`,c:12000,k:9,max:5}
 ];
-const GAME_V=11;
+const GAME_V=12;
 const KEY='arbuz-clicker-v1';
 const SKIN_AT=1000000;
 const COS=[
@@ -479,7 +481,7 @@ async function hostLobby(tries){
 }
 function hostMsg(conn,d){
   if(!d||typeof d!=='object'||L.role!=='host')return;const id=conn.peer;
-  if(d.t==='hi'){L.conns[id]=conn;L.players[id]={nick:clean(d.nick),look:d.look||{},clicks:0,total:+d.total||0};toast(L.players[id].nick+' зашёл в лобби');try{conn.send({t:'welcome',code:L.code,id})}catch(_){}bcastPlayers();lobbyRefresh()}
+  if(d.t==='hi'){L.conns[id]=conn;const was=L.players[id];L.players[id]={nick:clean(d.nick),look:d.look||{},clicks:was?was.clicks:0,total:+d.total||0};if(!was)toast(L.players[id].nick+' зашёл в лобби');try{conn.send({t:'welcome',code:L.code,id})}catch(_){}bcastPlayers();lobbyRefresh()}
   else if(d.t==='c'){const p=L.players[id];if(!p)return;p.clicks++;friendClick(id,p.nick);for(const k in L.conns)if(k!==id)try{L.conns[k].send({t:'c',id,nick:p.nick})}catch(_){}}
   else if(d.t==='s'){const p=L.players[id];if(p){p.total=+d.total||0;p.look=d.look||{};p.nick=clean(d.nick)}}
 }
@@ -490,9 +492,9 @@ async function joinLobby(code){
   try{await loadPeer()}catch(_){netStatus('Не удалось загрузить онлайн. Нужен интернет');return}
   let peer;try{peer=mkPeer()}catch(e){netErr({type:'webrtc'});return}
   peer.on('open',id=>{
-    const conn=peer.connect(NETP+code,{reliable:true});
+    const conn=peer.connect(NETP+code,{reliable:true,serialization:'json'});
     L={role:'guest',code,me:id,peer,hostConn:conn,players:{},status:'Подключаемся…'};
-    conn.on('open',()=>{try{conn.send({t:'hi',nick:myNick(),look:myLook(),total:S.total})}catch(_){}});
+    const hi=()=>{try{conn.send({t:'hi',nick:myNick(),look:myLook(),total:S.total})}catch(_){}};conn.on('open',()=>{hi();let n=0;const iv=setInterval(()=>{if(L.role!=='guest'||L.hostConn!==conn||n++>5){clearInterval(iv);return}if(!L.joined||!L.gotP)hi()},2500)});
     conn.on('data',d=>guestMsg(d));
     conn.on('close',()=>{if(L.role==='guest'){toast('Лобби закрыто');leaveLobby(true)}});
     setTimeout(()=>{if(L.role==='guest'&&!L.joined){toast('Лобби не отвечает');leaveLobby(true);netStatus('Лобби не отвечает. Проверь код')}},12000);
@@ -502,7 +504,7 @@ async function joinLobby(code){
 function guestMsg(d){
   if(!d||typeof d!=='object'||L.role!=='guest')return;
   if(d.t==='welcome'){L.joined=true;L.status='';render();toast('Ты в лобби '+L.code)}
-  else if(d.t==='p'&&d.players&&typeof d.players==='object'){L.players=d.players;lobbyRefresh();friendsStrip()}
+  else if(d.t==='p'&&d.players&&typeof d.players==='object'){L.players=d.players;L.gotP=true;if(!L.joined){L.joined=true;render()}lobbyRefresh();friendsStrip()}
   else if(d.t==='c'){if(d.id!==L.me)friendClick(d.id,clean(d.nick))}
   else if(d.t==='full'){toast('Лобби заполнено (максимум '+MAXP+')');leaveLobby(true)}
 }
@@ -532,7 +534,7 @@ function avatar(lk){
 function friendsStrip(){
   const el=$('friends');if(!el)return;
   if(!L.role||!L.players){el.innerHTML='';return}
-  el.innerHTML=Object.entries(L.players).filter(([id])=>id!==L.me).map(([id,p])=>`<div class="fav" data-id="${esc(id)}">${avatar(p.look)}<b>${esc(p.nick)}</b><small>${(p.clicks||0).toLocaleString('ru-RU')} кл.</small></div>`).join('');
+  el.innerHTML=Object.entries(L.players).filter(([id])=>id!==L.me).map(([id,p],i)=>`<div class="fav ${i%2?'r':'l'}" style="top:${18+Math.floor(i/2)*26}%" data-id="${esc(id)}">${avatar(p.look)}<b>${esc(p.nick)}</b><small>${(p.clicks||0).toLocaleString('ru-RU')} кл.</small></div>`).join('');
 }
 function lobbyRefresh(){
   if(tab!=='on')return;const lb=$('lb');if(!lb){render();return}
