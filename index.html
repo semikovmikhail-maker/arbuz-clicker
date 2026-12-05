@@ -238,20 +238,20 @@ const E=[
  {id:'gold',n:'Золотая лихорадка',d:l=>`Золотые арбузы чаще и бонус дольше (${20+6*l} с)`,c:5000,k:10,max:5},
  {id:'luck',n:'Удача бахчи',d:l=>`Каждый клик: ${l}% шанс на мешок семечек`,c:12000,k:9,max:5}
 ];
-const GAME_V=8;
+const GAME_V=9;
 const KEY='arbuz-clicker-v1';
 const SKIN_AT=1000000;
 const COS=[
- {id:'cap',n:'Шапка с пропеллером',slot:'hat',price:1e6,src:'c_cap.webp',pos:{melon:[15.5,-43,36],gold:[22,-36,56]}},
- {id:'mus',n:'Усы',slot:'face',price:1.5e6,src:'c_mus.webp',pos:{melon:[1.5,54.5,24],gold:[26,50,48]}},
- {id:'face1',n:'Лицо «Хитряга»',slot:'mug',price:0,src:'c_face1.webp',pos:{melon:[0.5,40,27],gold:[20,30,60]}},
- {id:'face2',n:'Лицо «Милашка»',slot:'mug',price:0,src:'c_face2.webp',pos:{melon:[2.5,31.5,23],gold:[27,24,46]}},
- {id:'face3',n:'Лицо «Подмигун»',slot:'mug',price:0,src:'c_face3.webp',pos:{melon:[0,43,27],gold:[22.4,35,55]}},
- {id:'bowler',n:'Котелок',slot:'hat',price:2e6,src:'c_bowler.webp',pos:{melon:[13.5,-24.5,40],gold:[24,-15,52]}},
- {id:'santa',n:'Новогодняя шапка',slot:'hat',price:0,lim:true,src:'c_santa.webp',pos:{melon:[18,-24,42],gold:[26,-17,64]}}
+ {id:'cap',n:'Шапка с пропеллером',slot:'hat',price:1e6,src:'c_cap.webp',pos:{melon:[15.5,-43,36],gold:[22,-36,56],skunk:[14.5,-52.6,34]}},
+ {id:'mus',n:'Усы',slot:'face',price:1.5e6,src:'c_mus.webp',pos:{melon:[1.5,54.5,24],gold:[26,50,48],skunk:[1.4,60.3,22.6]}},
+ {id:'face1',n:'Лицо «Хитряга»',slot:'mug',price:0,src:'c_face1.webp',pos:{melon:[0.5,40,27],gold:[20,30,60],skunk:[0,45,25.5]}},
+ {id:'face2',n:'Лицо «Милашка»',slot:'mug',price:0,src:'c_face2.webp',pos:{melon:[2.5,31.5,23],gold:[27,24,46],skunk:[2,38.4,21.7]}},
+ {id:'face3',n:'Лицо «Подмигун»',slot:'mug',price:0,src:'c_face3.webp',pos:{melon:[0,43,27],gold:[22.4,35,55],skunk:[0,47,25.5]}},
+ {id:'bowler',n:'Котелок',slot:'hat',price:2e6,src:'c_bowler.webp',pos:{melon:[13.5,-24.5,40],gold:[24,-15,52],skunk:[12.6,-27.4,37.9]}},
+ {id:'santa',n:'Новогодняя шапка',slot:'hat',price:0,lim:true,src:'c_santa.webp',pos:{melon:[18,-24,42],gold:[26,-17,64],skunk:[17,-33,39.6]}}
 ];
-const SK=[{id:'melon',n:'Арбуз',src:'melon.webp',ar:'552/381',need:0},{id:'gold',n:'Золотой шар',src:'gold.webp',ar:'375/400',need:SKIN_AT}];
-const fresh=()=>({m:0,run:0,total:0,clicks:0,b:{},e:{},seeds:0,reb:0,golds:0,skin:'melon',own:{},wear:{},q:[],cr:{},crushed:0,t:Date.now()});
+const SK=[{id:'melon',n:'Арбуз',src:'melon.webp',ar:'552/381',need:0},{id:'gold',n:'Золотой шар',src:'gold.webp',ar:'375/400',need:SKIN_AT,w:'min(70vw,330px)'},{id:'skunk',n:'Скунс-арбуз',src:'skunk.webp',ar:'760/456',need:0,price:1e6}];
+const fresh=()=>({m:0,run:0,total:0,clicks:0,b:{},e:{},seeds:0,reb:0,golds:0,skin:'melon',ownSk:{},own:{},wear:{},q:[],cr:{},crushed:0,t:Date.now()});
 let S=fresh();
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(fresh(),JSON.parse(r))}catch(_){}
 let tab='up',qty=1,goldUntil=0,combo=0,lastClick=0,goldTimer=0;
@@ -394,8 +394,8 @@ function render(){
       else S.wear[c.slot]=S.wear[c.slot]===c.id?null:c.id;
       wearAcc();render();save()});
   }else if(tab==='sk'){
-    p.innerHTML='<p class="hint">Скины меняют вид арбуза. Новые открываются за общие клики.</p><div class="skins">'+SK.map(k=>{const lock=S.clicks<k.need,on=S.skin===k.id;return`<button class="sk${on?' on':''}${lock?' lock':''}" data-sk="${k.id}"><img src="${k.src}" alt=""><b>${k.n}</b><span>${on?'Надет':lock?'Откроется на '+k.need.toLocaleString('ru-RU')+' кликах':'Нажми, чтобы надеть'}</span></button>`}).join('')+'</div>';
-    p.querySelectorAll('.sk').forEach(b=>b.onclick=()=>{const k=SK.find(x=>x.id===b.dataset.sk);if(S.clicks<k.need){toast('Ещё '+(k.need-S.clicks).toLocaleString('ru-RU')+' кликов до скина');return}S.skin=k.id;skin();render();save()});
+    p.innerHTML='<p class="hint">Скины меняют вид арбуза. Одни открываются за клики, другие покупаются за семечки и остаются навсегда.</p><div class="skins">'+SK.map(k=>{const own=!k.price||(S.ownSk||{})[k.id],lock=S.clicks<k.need,on=S.skin===k.id;return`<button class="sk${on?' on':''}${lock?' lock':''}" data-sk="${k.id}"><img src="${k.src}" alt=""><b>${k.n}</b><span>${on?'Надет':lock?'Откроется на '+k.need.toLocaleString('ru-RU')+' кликах':!own?'Купить за '+fmt(k.price):'Нажми, чтобы надеть'}</span></button>`}).join('')+'</div>';
+    p.querySelectorAll('.sk').forEach(b=>b.onclick=()=>{const k=SK.find(x=>x.id===b.dataset.sk);if(S.clicks<k.need){toast('Ещё '+(k.need-S.clicks).toLocaleString('ru-RU')+' кликов до скина');return}if(k.price&&!(S.ownSk||{})[k.id]){if(S.m<k.price){toast('Не хватает '+fmt(k.price-S.m)+' семечек');return}S.m-=k.price;S.ownSk=Object.assign({},S.ownSk,{[k.id]:1});toast('Куплен скин «'+k.n+'»')}S.skin=k.id;skin();render();save()});
   }else if(tab==='cr'){
     p.innerHTML=`<p class="hint">Арбузы приезжают по конвейеру. Ставь под пресс и дави — за каждый получаешь семечки. Большие и золотые дают больше.</p>
 <div class="press" id="press" role="button" aria-label="Нажать пресс" tabindex="0">
@@ -433,11 +433,11 @@ function wearAcc(){
     if(!c||!S.own[c.id]){el.hidden=true;continue}
     const p=c.pos[S.skin]||c.pos.melon;
     if(el.dataset.id!==c.id){el.src=c.src;el.dataset.id=c.id}
-    el.style.left=p[0]+'%';el.style.top=p[1]+'%';el.style.width=p[2]+'%';el.hidden=false;
+    el.style.filter=(S.skin==='skunk'&&slot==='mug'&&c.id!=='face1')?'invert(1) drop-shadow(0 0 2px #000)':'';el.style.left=p[0]+'%';el.style.top=p[1]+'%';el.style.width=p[2]+'%';el.hidden=false;
   }
   stage.classList.toggle('hashat',!!(S.wear.hat&&S.own[S.wear.hat]));
 }
-function skin(){const k=SK.find(x=>x.id===S.skin)||SK[0];const im=$('mimg');if(!im.src.endsWith(k.src))im.src=k.src;melon.style.aspectRatio=k.ar;melon.style.width=k.id==='melon'?'':'min(70vw,330px)';const gl=melon.querySelector('.glint');gl.style.webkitMask=gl.style.mask='url('+k.src+') center/100% 100%';wearAcc()}
+function skin(){const k=SK.find(x=>x.id===S.skin)||SK[0];const im=$('mimg');if(!im.src.endsWith(k.src))im.src=k.src;melon.style.aspectRatio=k.ar;melon.style.width=k.w||'';const gl=melon.querySelector('.glint');gl.style.webkitMask=gl.style.mask='url('+k.src+') center/100% 100%';wearAcc()}
 function draw(){
   if(tab==='rb'&&gain()!==shownG){render();return}
   if(tab==='rb'&&rbOpen()){const r=document.querySelector('.rbar i');if(r)r.style.width=(Math.min(S.run/need(),1)*100).toFixed(1)+'%'}
