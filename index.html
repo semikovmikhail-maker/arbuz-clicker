@@ -200,13 +200,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .dlg .row{display:flex;gap:8px;justify-content:flex-end}
 .dlg button{border:0;border-radius:12px;padding:12px 16px;min-height:44px;font-weight:700;background:var(--line)}
 .dlg button.ok{background:var(--acc);color:#fff}
+.xrow{display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 12px}.xrow button{background:var(--line);font-size:14px}
 .dlg textarea{width:100%;height:110px;border-radius:12px;border:2px solid var(--line);background:light-dark(#fff,#13221a);color:var(--ink);font:13px/1.35 monospace;padding:10px;margin-bottom:14px;resize:vertical;word-break:break-all}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:#14301a;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;transition:transform .3s;z-index:15;max-width:90vw;text-align:center;box-shadow:0 0 0 3px var(--gold)}
 .toast.on{transform:translateX(-50%) translateY(0)}
 </style>
 <div class="dlg" id="dlg"><div><h3 id="dT"></h3><p id="dP"></p><div class="row"><button id="dNo">Отмена</button><button class="ok" id="dOk">Да</button></div></div></div>
-<div class="dlg" id="io"><div><h3 id="ioT"></h3><p id="ioP"></p><textarea id="ioX" spellcheck="false"></textarea><div class="row"><button id="ioNo">Закрыть</button><button class="ok" id="ioOk"></button></div></div></div>
+<div class="dlg" id="io"><div><h3 id="ioT"></h3><p id="ioP"></p><textarea id="ioX" spellcheck="false" autocomplete="off"></textarea><div class="xrow" id="ioExtra"></div><div class="row"><button id="ioNo">Закрыть</button><button class="ok" id="ioOk"></button></div></div></div><input type="file" id="ioFile" accept=".txt,text/plain" hidden>
 <canvas id="snow" aria-hidden="true"></canvas>
 <div class="toast" id="toast"></div>
 
@@ -235,7 +236,7 @@ const E=[
  {id:'gold',n:'Золотая лихорадка',d:l=>`Золотые арбузы чаще и бонус дольше (${20+6*l} с)`,c:5000,k:10,max:5},
  {id:'luck',n:'Удача бахчи',d:l=>`Каждый клик: ${l}% шанс на мешок семечек`,c:12000,k:9,max:5}
 ];
-const GAME_V=2;
+const GAME_V=3;
 const KEY='arbuz-clicker-v1';
 const SKIN_AT=1000000;
 const COS=[
@@ -463,12 +464,28 @@ const sndBtn=$('snd'),sndTxt=()=>sndBtn.textContent=muted?'Звук: выкл':'
 const musBtn=$('mus'),MODES=['snow','mine','off'],musTxt=()=>musBtn.textContent='Музыка: '+({snow:'зимняя',mine:'моя',off:'выкл'})[mode];musTxt();
 musBtn.onclick=()=>{mode=MODES[(MODES.indexOf(mode)+1)%3];musTxt();try{localStorage.setItem(KEY+'-music2',mode)}catch(_){}if(mode!=='off'&&!actx)initAudio();music()};
 sndBtn.onclick=()=>{muted=!muted;sndTxt();try{localStorage.setItem(KEY+'-mute',muted?'1':'0')}catch(_){}};
-const io=(t,p,okTxt,val,ok)=>{$('ioT').textContent=t;$('ioP').textContent=p;$('ioOk').textContent=okTxt;const x=$('ioX');x.value=val;x.readOnly=!!val;$('io').classList.add('on');if(val){x.focus();x.select()}else x.focus();$('ioOk').onclick=()=>ok(x);$('ioNo').onclick=()=>$('io').classList.remove('on')};
-$('exp').onclick=()=>{save();const code='ARBUZ1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
-  io('Твоё сохранение','Скопируй этот код и сохрани где-нибудь. В новой версии игры нажми «Загрузить сохранение» и вставь его.','Копировать',code,x=>{x.select();let okc=false;try{navigator.clipboard.writeText(code).then(()=>toast('Код скопирован'),()=>{try{document.execCommand('copy');toast('Код скопирован')}catch(_){toast('Выдели код и скопируй вручную')}});okc=true}catch(_){}if(!okc){try{document.execCommand('copy');toast('Код скопирован')}catch(_){toast('Выдели код и скопируй вручную')}}})};
-$('imp').onclick=()=>io('Загрузить сохранение','Вставь сюда код сохранения. Текущий прогресс заменится.','Загрузить','',x=>{
-  try{const t=x.value.trim().replace(/^ARBUZ1:/,'');const d=JSON.parse(decodeURIComponent(escape(atob(t))));if(typeof d!=='object'||d===null||typeof d.m!=='number')throw 0;S=Object.assign(fresh(),d);skin();render();save();$('io').classList.remove('on');toast('Сохранение загружено!')}
-  catch(_){toast('Код не подходит, проверь, что скопирован целиком')}});
+const io=(t,p,okTxt,val,ok,extra)=>{$('ioT').textContent=t;$('ioP').textContent=p;$('ioOk').textContent=okTxt;const x=$('ioX');x.value=val;x.readOnly=false;$('io').classList.add('on');
+  const ex=$('ioExtra');ex.innerHTML='';(extra||[]).forEach(([txt,fn])=>{const bt=document.createElement('button');bt.textContent=txt;bt.onclick=()=>fn(x);ex.appendChild(bt)});
+  x.focus();if(val){try{x.setSelectionRange(0,val.length)}catch(_){x.select()}}
+  $('ioOk').onclick=()=>ok(x);$('ioNo').onclick=()=>$('io').classList.remove('on')};
+const saveCode=()=>'ARBUZ1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+function copyCode(x,code){
+  let ok=false;
+  try{x.readOnly=false;x.focus();x.value=code;x.setSelectionRange(0,code.length);ok=document.execCommand('copy')}catch(_){}
+  if(ok){toast('Код скопирован');return}
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code).then(()=>toast('Код скопирован'),()=>toast('Не вышло. Зажми код пальцем → «Выделить всё» → «Копировать», или нажми «Скачать файл»'));return}}catch(_){}
+  toast('Не вышло. Зажми код пальцем → «Выделить всё» → «Копировать», или нажми «Скачать файл»');
+}
+function loadCode(t){
+  try{t=String(t).trim().replace(/^ARBUZ1:/,'');const d=JSON.parse(decodeURIComponent(escape(atob(t))));if(typeof d!=='object'||d===null||typeof d.m!=='number')throw 0;S=Object.assign(fresh(),d);skin();render();save();$('io').classList.remove('on');toast('Сохранение загружено!');return true}
+  catch(_){toast('Код не подходит, проверь, что скопирован целиком');return false}
+}
+$('exp').onclick=()=>{save();const code=saveCode();
+  const extra=[['Скачать файл',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download='arbuz-sohranenie.txt';document.body.appendChild(a);a.click();a.remove();toast('Файл сохранения скачан')}catch(_){toast('Скачать не получилось')}}]];
+  if(navigator.share)extra.push(['Поделиться',()=>{navigator.share({title:'Сохранение Арбузного кликера',text:code}).catch(()=>{})}]);
+  io('Твоё сохранение','Нажми «Копировать» и сохрани код в заметках или отправь себе. Если копирование не работает — скачай файл или нажми «Поделиться».','Копировать',code,x=>copyCode(x,code),extra)};
+$('imp').onclick=()=>io('Загрузить сохранение','Вставь сюда код сохранения или выбери скачанный файл. Текущий прогресс заменится.','Загрузить','',x=>loadCode(x.value),[['Выбрать файл',()=>$('ioFile').click()]]);
+$('ioFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(loadCode);e.target.value=''};
 $('reset').onclick=()=>ask('Начать заново?','Весь прогресс, включая косточки, будет удалён.',()=>{S=fresh();skin();render();save()});
 
 // офлайн-доход (до 2 часов, 50%)
