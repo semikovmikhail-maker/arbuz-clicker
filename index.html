@@ -77,6 +77,28 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sk span{font-size:13px;color:var(--soft)}
 .sk.on{box-shadow:inset 0 0 0 3px var(--acc)}
 .cs{position:relative}
+.cs.have{opacity:.6}
+.friends{position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:0 10px;pointer-events:none}
+.fav{width:74px;text-align:center;color:#fff;font-size:12px;line-height:1.2}
+.fav b{display:block;font:800 12px Rubik;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fav small{opacity:.8}
+.fav.bump .av{animation:bump .25s}
+@keyframes bump{50%{transform:scale(1.2) translateY(-6px)}}
+.av{position:relative;display:block;width:100%;margin:0 auto}
+.av>img{width:100%;height:100%;display:block;object-fit:contain}
+.av .aa{position:absolute;height:auto}
+.pop.friend{font-size:17px;color:var(--rind)}
+.fl{display:block;font-weight:700;margin:6px 0 10px}
+.fl input,.join input{display:block;width:100%;margin-top:6px;font:600 16px Rubik;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:light-dark(#fff,#13221a);color:var(--ink);min-height:48px}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:6px}.join input{text-transform:uppercase;letter-spacing:.2em;font-weight:900}.join .big{margin:0}
+.warn{background:#fff3c4;color:#5a4200;border-radius:12px;padding:10px 12px;font-size:14px}
+.codebox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--line);border-radius:14px;padding:12px 14px}
+.codebox span{color:var(--soft);font-size:14px}.codebox b{font:900 30px Rubik;letter-spacing:.15em}
+.codebox button{margin-left:auto;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:800;padding:10px 14px;min-height:44px}
+.lbt{width:100%;border-collapse:collapse;font-size:15px}.lbt th{text-align:left;font-size:13px;color:var(--soft);font-weight:600;padding:6px}
+.lbt td{padding:8px 6px;border-top:1px solid var(--line)}.lbt .num{text-align:right;white-space:nowrap}.lbt tr.me td{background:light-dark(#eaf6de,#1f3a24)}
+.lbt .pl{width:40px}.plc{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:900;background:var(--line)}.plc.p1{background:#ffc83d;color:#3a2a00}.plc.p2{background:#d3dbe0;color:#222}.plc.p3{background:#e0a070;color:#3a1d00}
+.lbn{display:flex;align-items:center;gap:8px}.lbn .av{width:44px;margin:0;flex:none}.lbn i{font-style:normal;color:var(--soft);font-size:13px}
+.grp{margin:18px 0 8px;font:900 18px Rubik}
 .cs .lim{position:absolute;top:10px;right:10px;font-style:normal;font-size:12px;font-weight:900;color:#fff;background:linear-gradient(90deg,#d62839,#ef4452);padding:4px 8px;border-radius:8px;box-shadow:0 0 0 2px #fff8}
 .hashat{padding-top:170px!important}
 .sk.lock img{filter:grayscale(1) brightness(.5)}
@@ -109,6 +131,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <img id="mimg" src="melon.webp" alt="" draggable="false"><span class="glint"></span><img class="acc" id="accHat" alt="" hidden><img class="acc" id="accMug" alt="" hidden><img class="acc" id="accFace" alt="" hidden>
   </button>
   <div class="fx" id="fx"></div>
+  <div class="friends" id="friends"></div>
   <p class="cap" id="cap">Кликай по арбузу — собирай <b>семечки</b></p>
 </section>
 
@@ -182,8 +205,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <button role="tab" data-t="up" aria-selected="true">Прокачки</button>
     <button role="tab" data-t="en" aria-selected="false">Зачарования</button>
     <button role="tab" data-t="cr" aria-selected="false" id="crTab">Пресс</button>
-    <button role="tab" data-t="sk" aria-selected="false">Скины</button>
-    <button role="tab" data-t="cs" aria-selected="false">Косметика</button>
+    <button role="tab" data-t="shop" aria-selected="false">Магазин</button>
+    <button role="tab" data-t="inv" aria-selected="false">Инвентарь</button>
+    <button role="tab" data-t="on" aria-selected="false">Онлайн</button>
     <button role="tab" data-t="rb" aria-selected="false">Перерождение</button>
     <div class="qty" id="qty"><button data-q="1" aria-selected="true">×1</button><button data-q="10" aria-selected="false">×10</button></div>
   </div>
@@ -238,7 +262,7 @@ const E=[
  {id:'gold',n:'Золотая лихорадка',d:l=>`Золотые арбузы чаще и бонус дольше (${20+6*l} с)`,c:5000,k:10,max:5},
  {id:'luck',n:'Удача бахчи',d:l=>`Каждый клик: ${l}% шанс на мешок семечек`,c:12000,k:9,max:5}
 ];
-const GAME_V=9;
+const GAME_V=10;
 const KEY='arbuz-clicker-v1';
 const SKIN_AT=1000000;
 const COS=[
@@ -310,10 +334,11 @@ function splash(x,y,n){for(let i=0;i<n;i++){const d=document.createElement('div'
 function hit(x,y,auto){
   const now=Date.now();
   if(!auto){combo=now-lastClick<400?combo+1:Math.max(0,combo-3);lastClick=now}
-  S.clicks++;if(S.clicks===SKIN_AT)toast('Скин «Золотой шар» открыт! Загляни во вкладку «Скины»');
+  S.clicks++;if(S.clicks===SKIN_AT)toast('Скин «Золотой шар» открыт! Он уже в Инвентаре');
   let v=clickBase()*mul()*comboMul(),crit=Math.random()<0.08*lvl('crit');
   if(crit)v*=10;
   earn(v);
+  if(!auto)netClick();
   pop(x,y,'+'+fmt(v),crit?'crit':auto?'auto':'');
   if(!auto){sound();splash(x,y,crit?14:6);melon.classList.add('hit');setTimeout(()=>melon.classList.remove('hit'),80)}
   if(Math.random()<lvl('luck')/100){const bag=Math.max(perSec()*30,v*20);earn(bag);toast('Мешок семечек! +'+fmt(bag))}
@@ -376,6 +401,147 @@ function crScene(){
   bl.innerHTML=h;$('crName').textContent=cur?MT[cur].t+' · даст '+fmt(crushVal(cur)):'Конвейер пуст';
 }
 const gain=()=>S.run>=need()?Math.floor(Math.sqrt(S.run/need()))*(S.reb+1):0;let shownG=-1;
+
+// ===== ОНЛАЙН: лобби, ники, лидерборд =====
+const NETP='arbuzclk-',MAXP=8;
+const PEERCFG={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const clean=n=>String(n||'Игрок').replace(/[\u0000-\u001f]/g,'').trim().slice(0,16)||'Игрок';
+let L={role:null};let netT=0,popT={};
+class FakeConn{constructor(pe,remote,cid){this.peer=remote;this._p=pe;this.cid=cid;this.h={}}on(e,f){this.h[e]=f;return this}
+ send(d){this._p.bc.postMessage({k:'data',to:this.peer,from:this._p.id,cid:this.cid,d:JSON.parse(JSON.stringify(d))})}
+ close(){try{this._p.bc.postMessage({k:'close',to:this.peer,from:this._p.id,cid:this.cid})}catch(_){}this._f('close')}_f(e,a){this.h[e]&&this.h[e](a)}}
+class FakePeer{constructor(id){this.id=typeof id==='string'?id:'g'+Math.random().toString(36).slice(2,8);this.h={};this.c={};this.bc=new BroadcastChannel('fakepeer');
+ this.bc.onmessage=e=>{const m=e.data;if(m.to!==this.id)return;
+  if(m.k==='conn'){const c=new FakeConn(this,m.from,m.cid);this.c[m.cid]=c;this.h.connection&&this.h.connection(c);setTimeout(()=>{this.bc.postMessage({k:'ack',to:m.from,from:this.id,cid:m.cid});c._f('open')},20)}
+  else if(m.k==='ack'){this.c[m.cid]&&this.c[m.cid]._f('open')}else if(m.k==='data'){this.c[m.cid]&&this.c[m.cid]._f('data',m.d)}else if(m.k==='close'){this.c[m.cid]&&this.c[m.cid]._f('close')}};
+ setTimeout(()=>this.h.open&&this.h.open(this.id),10)}
+ on(e,f){this.h[e]=f;return this}connect(id){const cid=Math.random().toString(36).slice(2);const c=new FakeConn(this,id,cid);this.c[cid]=c;this.bc.postMessage({k:'conn',to:id,from:this.id,cid});return c}destroy(){try{this.bc.close()}catch(_){}}}
+const LOCALNET=location.hash==='#localnet';
+function loadPeer(){
+  if(LOCALNET||window.Peer)return Promise.resolve();
+  const urls=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+  return new Promise((res,rej)=>{const tryN=i=>{if(i>=urls.length){rej(new Error('lib'));return}const sc=document.createElement('script');sc.src=urls[i];sc.onload=()=>window.Peer?res():tryN(i+1);sc.onerror=()=>tryN(i+1);document.head.appendChild(sc)};tryN(0)});
+}
+const mkPeer=id=>LOCALNET?new FakePeer(id):(id?new Peer(id,PEERCFG):new Peer(PEERCFG));
+const myLook=()=>({skin:S.skin,hat:S.wear.hat||null,mug:S.wear.mug||null,face:S.wear.face||null});
+const myNick=()=>clean(S.nick);
+function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=A[Math.random()*A.length|0];return c}
+function netStatus(t){L.status=t;const e=$('netSt');if(e)e.textContent=t}
+function netErr(e){const t=e&&e.type;
+  const msg=t==='peer-unavailable'?'Лобби с таким кодом не найдено':t==='browser-incompatible'||t==='webrtc'?'Здесь онлайн не работает. Открой игру на сайте GitHub или в файле':t==='network'||t==='server-error'||t==='socket-error'?'Нет связи с сервером онлайна. Проверь интернет':'Ошибка онлайна'+(t?' ('+t+')':'');
+  toast(msg);leaveLobby(true);netStatus(msg)}
+async function hostLobby(tries){
+  tries=tries||0;netStatus('Создаём лобби…');
+  try{await loadPeer()}catch(_){netStatus('Не удалось загрузить онлайн. Нужен интернет');return}
+  const code=genCode();let peer;try{peer=mkPeer(NETP+code)}catch(e){netErr({type:'webrtc'});return}
+  peer.on('open',()=>{L={role:'host',code,me:'host',peer,conns:{},players:{host:{nick:myNick(),look:myLook(),clicks:0,total:S.total}},status:''};render();friendsStrip();toast('Лобби создано! Код: '+code)});
+  peer.on('connection',conn=>{
+    conn.on('open',()=>{if(Object.keys(L.players||{}).length>=MAXP){try{conn.send({t:'full'})}catch(_){}setTimeout(()=>conn.close(),300);return}L.conns[conn.peer]=conn});
+    conn.on('data',d=>hostMsg(conn,d));
+    conn.on('close',()=>{if(L.role!=='host')return;delete L.conns[conn.peer];const p=L.players[conn.peer];delete L.players[conn.peer];if(p)toast(p.nick+' вышел из лобби');bcastPlayers();lobbyRefresh()});
+  });
+  peer.on('error',e=>{if(e.type==='unavailable-id'&&tries<5){try{peer.destroy()}catch(_){}hostLobby(tries+1);return}netErr(e)});
+}
+function hostMsg(conn,d){
+  if(!d||typeof d!=='object'||L.role!=='host')return;const id=conn.peer;
+  if(d.t==='hi'){L.conns[id]=conn;L.players[id]={nick:clean(d.nick),look:d.look||{},clicks:0,total:+d.total||0};toast(L.players[id].nick+' зашёл в лобби');try{conn.send({t:'welcome',code:L.code,id})}catch(_){}bcastPlayers();lobbyRefresh()}
+  else if(d.t==='c'){const p=L.players[id];if(!p)return;p.clicks++;friendClick(id,p.nick);for(const k in L.conns)if(k!==id)try{L.conns[k].send({t:'c',id,nick:p.nick})}catch(_){}}
+  else if(d.t==='s'){const p=L.players[id];if(p){p.total=+d.total||0;p.look=d.look||{};p.nick=clean(d.nick)}}
+}
+function bcastPlayers(){if(L.role!=='host')return;const h=L.players.host;h.look=myLook();h.nick=myNick();h.total=S.total;for(const k in L.conns)try{L.conns[k].send({t:'p',players:L.players})}catch(_){}}
+async function joinLobby(code){
+  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){toast('Код — это 5 букв и цифр');return}
+  netStatus('Подключаемся к лобби '+code+'…');
+  try{await loadPeer()}catch(_){netStatus('Не удалось загрузить онлайн. Нужен интернет');return}
+  let peer;try{peer=mkPeer()}catch(e){netErr({type:'webrtc'});return}
+  peer.on('open',id=>{
+    const conn=peer.connect(NETP+code,{reliable:true});
+    L={role:'guest',code,me:id,peer,hostConn:conn,players:{},status:'Подключаемся…'};
+    conn.on('open',()=>{try{conn.send({t:'hi',nick:myNick(),look:myLook(),total:S.total})}catch(_){}});
+    conn.on('data',d=>guestMsg(d));
+    conn.on('close',()=>{if(L.role==='guest'){toast('Лобби закрыто');leaveLobby(true)}});
+    setTimeout(()=>{if(L.role==='guest'&&!L.joined){toast('Лобби не отвечает');leaveLobby(true);netStatus('Лобби не отвечает. Проверь код')}},12000);
+  });
+  peer.on('error',netErr);
+}
+function guestMsg(d){
+  if(!d||typeof d!=='object'||L.role!=='guest')return;
+  if(d.t==='welcome'){L.joined=true;L.status='';render();toast('Ты в лобби '+L.code)}
+  else if(d.t==='p'&&d.players&&typeof d.players==='object'){L.players=d.players;lobbyRefresh();friendsStrip()}
+  else if(d.t==='c'){if(d.id!==L.me)friendClick(d.id,clean(d.nick))}
+  else if(d.t==='full'){toast('Лобби заполнено (максимум '+MAXP+')');leaveLobby(true)}
+}
+function netClick(){
+  if(!L.role)return;
+  if(L.role==='host'){L.players.host.clicks++;for(const k in L.conns)try{L.conns[k].send({t:'c',id:'host',nick:myNick()})}catch(_){}}
+  else if(L.joined){const me=L.players[L.me];if(me)me.clicks++;try{L.hostConn.send({t:'c'})}catch(_){}}
+}
+function friendClick(id,nick){
+  const v=clickBase()*mul();earn(v);
+  const now=Date.now();if(now-(popT[id]||0)<90)return;popT[id]=now;
+  const r=stage.getBoundingClientRect(),m=melon.getBoundingClientRect();
+  pop(m.left-r.left+m.width*(0.1+Math.random()*0.8),m.top-r.top+m.height*(0.15+Math.random()*0.5),nick+' +'+fmt(v),'friend');
+  const av=document.querySelector('.fav[data-id="'+CSS.escape(id)+'"]');if(av){av.classList.remove('bump');void av.offsetWidth;av.classList.add('bump')}
+}
+function leaveLobby(silent){
+  try{if(L.role==='guest'&&L.hostConn)L.hostConn.close()}catch(_){}
+  try{L.peer&&L.peer.destroy()}catch(_){}
+  const was=L.role;L={role:null,status:L.status||''};friendsStrip();if(tab==='on')render();if(was&&!silent)toast('Ты вышел из лобби');
+}
+function avatar(lk){
+  lk=lk||{};const k=SK.find(x=>x.id===lk.skin)||SK[0];
+  let h=`<span class="av" style="aspect-ratio:${k.ar}"><img src="${k.src}" alt="">`;
+  for(const sl of ['hat','mug','face']){const c=COS.find(x=>x.id===lk[sl]&&x.slot===sl);if(!c)continue;const p=c.pos[k.id]||c.pos.melon;h+=`<img class="aa" src="${c.src}" alt="" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%">`}
+  return h+'</span>';
+}
+function friendsStrip(){
+  const el=$('friends');if(!el)return;
+  if(!L.role||!L.players){el.innerHTML='';return}
+  el.innerHTML=Object.entries(L.players).filter(([id])=>id!==L.me).map(([id,p])=>`<div class="fav" data-id="${esc(id)}">${avatar(p.look)}<b>${esc(p.nick)}</b><small>${(p.clicks||0).toLocaleString('ru-RU')} кл.</small></div>`).join('');
+}
+function lobbyRefresh(){
+  if(tab!=='on')return;const lb=$('lb');if(!lb){render();return}
+  const arr=Object.entries(L.players||{}).sort((a,b)=>(b[1].clicks||0)-(a[1].clicks||0)||(b[1].total||0)-(a[1].total||0));
+  lb.innerHTML=arr.map(([id,p],i)=>`<tr class="${id===L.me?'me':''}"><td class="pl"><span class="plc p${i+1}">${i+1}</span></td><td><span class="lbn">${avatar(p.look)}<span>${esc(p.nick)}${id===L.me?' <i>(ты)</i>':''}${id==='host'?' <i>хозяин</i>':''}</span></span></td><td class="num">${(p.clicks||0).toLocaleString('ru-RU')}</td><td class="num">${fmt(p.total||0)}</td></tr>`).join('');
+  const pc=$('pcount');if(pc)pc.textContent=arr.length+' из '+MAXP;
+}
+function lobbyRender(p){
+  const inClaude=/claude\.(ai|site)|claudeusercontent/.test(location.hostname);
+  if(!L.role||(L.role==='guest'&&!L.joined)){
+    p.innerHTML=`<div class="reb"><h3>Играть с друзьями</h3><p class="hint" style="margin:0 0 12px">Создай лобби и скинь друзьям код. В лобби каждый клик друга приносит семечки и тебе, а арбузы друзей видно у тебя на экране. До ${MAXP} игроков.</p>
+${inClaude?'<p class="warn">В игре по ссылке Claude онлайн не работает. Открой игру на сайте GitHub или в файле.</p>':''}
+<label class="fl">Твой ник<input id="nick" maxlength="16" autocomplete="off" value="${esc(S.nick||'')}" placeholder="Например, Арбузник"></label>
+<button class="big" id="mkLobby" style="width:100%">Создать лобби</button>
+<div class="join"><input id="jcode" maxlength="5" autocomplete="off" placeholder="Код друга" aria-label="Код лобби"><button class="big" id="jBtn">Войти</button></div>
+<p class="hint" id="netSt" style="margin:10px 0 0">${esc(L.status||'')}</p></div>`;
+    const ni=$('nick');ni.oninput=()=>{S.nick=clean(ni.value);save()};
+    $('mkLobby').onclick=()=>{if(!S.nick){S.nick=clean(ni.value)}if(!ni.value.trim()){toast('Сначала придумай ник');ni.focus();return}hostLobby()};
+    $('jBtn').onclick=()=>{if(!ni.value.trim()){toast('Сначала придумай ник');ni.focus();return}S.nick=clean(ni.value);joinLobby($('jcode').value)};
+    $('jcode').oninput=e=>{e.target.value=e.target.value.toUpperCase()};
+    return;
+  }
+  p.innerHTML=`<div class="reb"><h3>Лобби</h3><div class="codebox"><span>Код лобби</span><b>${esc(L.code)}</b><button id="cpCode">Копировать</button></div>
+<p class="hint" style="margin:8px 0 12px">Скинь код друзьям — пусть нажмут «Онлайн» → вставят код → «Войти». Игроков: <b id="pcount"></b></p>
+<h4 class="grp" style="margin-top:4px">Таблица лидеров</h4>
+<div class="scroll"><table class="lbt"><thead><tr><th>#</th><th>Игрок</th><th class="num">Клики в лобби</th><th class="num">Всего собрано</th></tr></thead><tbody id="lb"></tbody></table></div>
+<button class="big" id="leave" style="width:100%;background:var(--line);color:var(--ink)">Выйти из лобби</button></div>`;
+  $('cpCode').onclick=()=>{const t=L.code;let ok=false;try{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();ok=document.execCommand('copy');x.remove()}catch(_){}if(ok)toast('Код скопирован');else{try{navigator.clipboard.writeText(t).then(()=>toast('Код скопирован'),()=>toast('Код: '+t))}catch(_){toast('Код: '+t)}}};
+  $('leave').onclick=()=>leaveLobby();
+  lobbyRefresh();
+}
+function findItem(id){const k=SK.find(x=>x.id===id);if(k)return{k:'skin',id:k.id,n:k.n,src:k.src,price:k.price||0,need:k.need||0};return COS.find(c=>c.id===id)}
+function itemState(it){if(it.k==='skin'){const own=S.clicks>=it.need&&(!it.price||(S.ownSk||{})[it.id]);return{own,lock:S.clicks<it.need,on:S.skin===it.id}}const own=!!S.own[it.id];return{own,lock:false,on:own&&S.wear[it.slot]===it.id}}
+function buyItem(id){const it=findItem(id);if(!it)return;const st=itemState(it);
+  if(st.own){toast('Уже есть в инвентаре');return}
+  if(st.lock){toast('Ещё '+(it.need-S.clicks).toLocaleString('ru-RU')+' кликов до этого скина');return}
+  if(S.m<it.price){toast('Не хватает '+fmt(it.price-S.m)+' семечек');return}
+  S.m-=it.price;
+  if(it.k==='skin'){S.ownSk=Object.assign({},S.ownSk,{[it.id]:1})}else S.own[it.id]=1;
+  toast((it.price?'Куплено: ':'Получено: ')+it.n+' — смотри в Инвентаре');render();save()}
+function wearItem(id){const it=findItem(id);if(!it||!itemState(it).own)return;
+  if(it.k==='skin'){S.skin=it.id;skin()}else{S.wear[it.slot]=S.wear[it.slot]===it.id?null:it.id;wearAcc()}
+  render();save()}
 function render(){
   document.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
   $('qty').style.display=tab==='up'?'flex':'none';
@@ -385,17 +551,23 @@ function render(){
     p.innerHTML='<p class="hint">Инструменты усиливают клик, постройки приносят семечки сами.</p><div class="list">'+B.map(b=>`<button class="it" data-k="b" data-id="${b.id}"><span class="ic" style="background:${b.bg}">${b.i}</span><span><h3>${b.n}<small>${cnt(b.id)} шт.</small></h3><p>${b.d}</p></span><span class="pr" data-c>${fmt(bCost(b,qty))}<small>${qty>1?'за 10':'цена'}</small></span></button>`).join('')+'</div>';
   }else if(tab==='en'){
     p.innerHTML='<p class="hint">Зачарования — мощные эффекты для арбуза. После первого он начинает сиять.</p><div class="list">'+E.map(e=>{const l=lvl(e.id),mx=l>=e.max;return`<button class="it ench-it${mx?' max':''}" data-k="e" data-id="${e.id}"><span class="ic">${ico('#fff','<path d="M20 5l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><path d="M31 27l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/>')}</span><span><h3>${e.n}<small>ур. ${l}/${e.max}</small></h3><p>${e.d(Math.max(l,1))}${l?'':' (на 1 ур.)'}</p></span><span class="pr" data-c>${mx?'МАКС':fmt(eCost(e))}<small>${mx?'':'цена'}</small></span></button>`}).join('')+'</div>';
-  }else if(tab==='cs'){
-    p.innerHTML='<p class="hint">Косметика надевается на арбуз и остаётся навсегда, даже после перерождения. Можно надеть одну шапку, одно лицо и одни усы одновременно.</p><div class="skins">'+COS.map(c=>{const own=S.own[c.id],on=own&&S.wear[c.slot]===c.id;
-      const st=on?'Надето — нажми, чтобы снять':own?'Нажми, чтобы надеть':c.price?'Купить за '+fmt(c.price):'Забрать бесплатно';
-      return`<button class="sk cs${on?' on':''}" data-cs="${c.id}">${c.lim?'<em class="lim">Лимитка</em>':''}<img src="${c.src}" alt=""><b>${c.n}</b><span>${st}</span></button>`}).join('')+'</div>';
-    p.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{const c=COS.find(x=>x.id===b.dataset.cs);
-      if(!S.own[c.id]){if(S.m<c.price){toast('Не хватает '+fmt(c.price-S.m)+' семечек');return}S.m-=c.price;S.own[c.id]=1;S.wear[c.slot]=c.id;toast((c.price?'Куплено: ':'Получено: ')+c.n)}
-      else S.wear[c.slot]=S.wear[c.slot]===c.id?null:c.id;
-      wearAcc();render();save()});
-  }else if(tab==='sk'){
-    p.innerHTML='<p class="hint">Скины меняют вид арбуза. Одни открываются за клики, другие покупаются за семечки и остаются навсегда.</p><div class="skins">'+SK.map(k=>{const own=!k.price||(S.ownSk||{})[k.id],lock=S.clicks<k.need,on=S.skin===k.id;return`<button class="sk${on?' on':''}${lock?' lock':''}" data-sk="${k.id}"><img src="${k.src}" alt=""><b>${k.n}</b><span>${on?'Надет':lock?'Откроется на '+k.need.toLocaleString('ru-RU')+' кликах':!own?'Купить за '+fmt(k.price):'Нажми, чтобы надеть'}</span></button>`}).join('')+'</div>';
-    p.querySelectorAll('.sk').forEach(b=>b.onclick=()=>{const k=SK.find(x=>x.id===b.dataset.sk);if(S.clicks<k.need){toast('Ещё '+(k.need-S.clicks).toLocaleString('ru-RU')+' кликов до скина');return}if(k.price&&!(S.ownSk||{})[k.id]){if(S.m<k.price){toast('Не хватает '+fmt(k.price-S.m)+' семечек');return}S.m-=k.price;S.ownSk=Object.assign({},S.ownSk,{[k.id]:1});toast('Куплен скин «'+k.n+'»')}S.skin=k.id;skin();render();save()});
+  }else if(tab==='shop'||tab==='inv'){
+    const shop=tab==='shop';
+    const groups=[['Скины',SK.map(k=>({k:'skin',id:k.id,n:k.n,src:k.src,price:k.price||0,need:k.need||0}))],['Шапки',COS.filter(c=>c.slot==='hat')],['Лица',COS.filter(c=>c.slot==='mug')],['Усы',COS.filter(c=>c.slot==='face')]];
+    let h=shop?'<p class="hint">Здесь покупается всё для арбуза. Купленное попадает в <b>Инвентарь</b> и остаётся навсегда, даже после перерождения.</p>':'<p class="hint">Твои вещи. Нажми, чтобы надеть или снять. Можно носить скин, шапку, лицо и усы одновременно.</p>';
+    for(const [title,items] of groups){
+      const list=items.map(it=>{const st=itemState(it);
+        if(shop){const lab=st.own?'Есть в инвентаре':st.lock?'Откроется на '+it.need.toLocaleString('ru-RU')+' кликах':it.price?'Купить за '+fmt(it.price):'Забрать бесплатно';
+          return`<button class="sk cs${st.own?' have':''}${st.lock?' lock':''}" data-buy="${it.id}">${it.lim?'<em class="lim">Лимитка</em>':''}<img src="${it.src}" alt=""><b>${it.n}</b><span>${lab}</span></button>`}
+        if(!st.own)return'';
+        return`<button class="sk cs${st.on?' on':''}" data-wear="${it.id}"><img src="${it.src}" alt=""><b>${it.n}</b><span>${st.on?(it.k==='skin'?'Надет':'Надето — нажми, чтобы снять'):'Нажми, чтобы надеть'}</span></button>`}).join('');
+      h+=`<h4 class="grp">${title}</h4>`+(list?`<div class="skins">${list}</div>`:'<p class="hint">Пока пусто — загляни в магазин.</p>');
+    }
+    p.innerHTML=h;
+    p.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyItem(b.dataset.buy));
+    p.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>wearItem(b.dataset.wear));
+  }else if(tab==='on'){
+    lobbyRender(p);
   }else if(tab==='cr'){
     p.innerHTML=`<p class="hint">Арбузы приезжают по конвейеру. Ставь под пресс и дави — за каждый получаешь семечки. Большие и золотые дают больше.</p>
 <div class="press" id="press" role="button" aria-label="Нажать пресс" tabindex="0">
@@ -505,6 +677,7 @@ function loop(t){
   const al=lvl('auto');
   if(al){autoAcc+=dt*al;while(autoAcc>=1){autoAcc--;const r=stage.getBoundingClientRect(),m=melon.getBoundingClientRect();hit(m.left-r.left+m.width*(0.25+Math.random()*0.5),m.top-r.top+m.height*(0.25+Math.random()*0.5),true)}}
   if(Date.now()>goldTimer){spawnGold();nextGold()}
+  if(L.role){netT+=dt;if(netT>=1){netT=0;if(L.role==='host'){bcastPlayers();friendsStrip();lobbyRefresh()}else if(L.joined){try{L.hostConn.send({t:'s',nick:myNick(),look:myLook(),total:S.total})}catch(_){}}}}
   crT+=dt;if(crT>=crInt(clv('conv'))){crT=0;deliver()}
   if(clv('auto')){autoT+=dt;if(autoT>=10/clv('auto')){autoT=0;crush(true)}}
   acc+=dt;if(acc>0.15){acc=0;draw()}
@@ -519,7 +692,7 @@ skin();{const cv=$('snow'),cx=cv.getContext('2d');let W=0,H=0,fl=[];const rm=mat
   requestAnimationFrame(sn)};requestAnimationFrame(sn)}
 $('ver').textContent='Версия '+GAME_V;
 render();requestAnimationFrame(loop);
-addEventListener('beforeunload',save);
+addEventListener('beforeunload',()=>{save();try{L.peer&&L.peer.destroy()}catch(_){}});
 }
 </script>
 </body>
