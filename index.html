@@ -130,7 +130,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <div class="clk" id="clk"></div>
   <button class="melon" id="melon" aria-label="Кликнуть по арбузу">
     <span class="aura"></span>
-    <img id="mimg" src="melon.webp" alt="" draggable="false"><span class="glint"></span><img class="acc" id="accHat" alt="" hidden><img class="acc" id="accMug" alt="" hidden><img class="acc" id="accFace" alt="" hidden>
+    <img id="mimg" src="melon.webp" alt="" draggable="false"><span class="glint"></span><img class="acc" id="accEars" alt="" hidden><img class="acc" id="accHat" alt="" hidden><img class="acc" id="accMug" alt="" hidden><img class="acc" id="accFace" alt="" hidden>
   </button>
   <div class="fx" id="fx"></div>
   <div class="friends" id="friends"></div>
@@ -264,7 +264,7 @@ const E=[
  {id:'gold',n:'Золотая лихорадка',d:l=>`Золотые арбузы чаще и бонус дольше (${20+6*l} с)`,c:5000,k:10,max:5},
  {id:'luck',n:'Удача бахчи',d:l=>`Каждый клик: ${l}% шанс на мешок семечек`,c:12000,k:9,max:5}
 ];
-const GAME_V=12;
+const GAME_V=13;
 const KEY='arbuz-clicker-v1';
 const SKIN_AT=1000000;
 const COS=[
@@ -274,6 +274,7 @@ const COS=[
  {id:'face2',n:'Лицо «Милашка»',slot:'mug',price:0,src:'c_face2.webp',pos:{melon:[2.5,31.5,23],gold:[27,24,46],skunk:[2,38.4,21.7]}},
  {id:'face3',n:'Лицо «Подмигун»',slot:'mug',price:0,src:'c_face3.webp',pos:{melon:[0,43,27],gold:[22.4,35,55],skunk:[0,47,25.5]}},
  {id:'bowler',n:'Котелок',slot:'hat',price:2e6,src:'c_bowler.webp',pos:{melon:[13.5,-24.5,40],gold:[24,-15,52],skunk:[12.6,-27.4,37.9]}},
+ {id:'ears',n:'Кошачьи ушки',slot:'ears',price:1e6,src:'c_ears.webp',pos:{melon:[8,-22,51],gold:[12.5,-17,75],skunk:[7,-26,49]}},
  {id:'santa',n:'Новогодняя шапка',slot:'hat',price:0,lim:true,src:'c_santa.webp',pos:{melon:[18,-24,42],gold:[26,-17,64],skunk:[17,-33,39.6]}}
 ];
 const SK=[{id:'melon',n:'Арбуз',src:'melon.webp',ar:'552/381',need:0},{id:'gold',n:'Золотой шар',src:'gold.webp',ar:'375/400',need:SKIN_AT,w:'min(70vw,330px)'},{id:'skunk',n:'Скунс-арбуз',src:'skunk.webp',ar:'760/456',need:0,price:1e6}];
@@ -460,7 +461,7 @@ function loadPeer(){
   return new Promise((res,rej)=>{const tryN=i=>{if(i>=urls.length){rej(new Error('lib'));return}const sc=document.createElement('script');sc.src=urls[i];sc.onload=()=>window.Peer?res():tryN(i+1);sc.onerror=()=>tryN(i+1);document.head.appendChild(sc)};tryN(0)});
 }
 const mkPeer=id=>LOCALNET?new FakePeer(id):(id?new Peer(id,PEERCFG):new Peer(PEERCFG));
-const myLook=()=>({skin:S.skin,hat:S.wear.hat||null,mug:S.wear.mug||null,face:S.wear.face||null});
+const myLook=()=>({skin:S.skin,ears:S.wear.ears||null,hat:S.wear.hat||null,mug:S.wear.mug||null,face:S.wear.face||null});
 const myNick=()=>clean(S.nick);
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=A[Math.random()*A.length|0];return c}
 function netStatus(t){L.status=t;const e=$('netSt');if(e)e.textContent=t}
@@ -528,7 +529,7 @@ function leaveLobby(silent){
 function avatar(lk){
   lk=lk||{};const k=SK.find(x=>x.id===lk.skin)||SK[0];
   let h=`<span class="av" style="aspect-ratio:${k.ar}"><img src="${k.src}" alt="">`;
-  for(const sl of ['hat','mug','face']){const c=COS.find(x=>x.id===lk[sl]&&x.slot===sl);if(!c)continue;const p=c.pos[k.id]||c.pos.melon;h+=`<img class="aa" src="${c.src}" alt="" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%">`}
+  for(const sl of ['ears','hat','mug','face']){const c=COS.find(x=>x.id===lk[sl]&&x.slot===sl);if(!c)continue;const p=c.pos[k.id]||c.pos.melon;h+=`<img class="aa" src="${c.src}" alt="" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%">`}
   return h+'</span>';
 }
 function friendsStrip(){
@@ -589,8 +590,8 @@ function render(){
     p.innerHTML='<p class="hint">Зачарования — мощные эффекты для арбуза. После первого он начинает сиять.</p><div class="list">'+E.map(e=>{const l=lvl(e.id),mx=l>=e.max;return`<button class="it ench-it${mx?' max':''}" data-k="e" data-id="${e.id}"><span class="ic">${ico('#fff','<path d="M20 5l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><path d="M31 27l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/>')}</span><span><h3>${e.n}<small>ур. ${l}/${e.max}</small></h3><p>${e.d(Math.max(l,1))}${l?'':' (на 1 ур.)'}</p></span><span class="pr" data-c>${mx?'МАКС':fmt(eCost(e))}<small>${mx?'':'цена'}</small></span></button>`}).join('')+'</div>';
   }else if(tab==='shop'||tab==='inv'){
     const shop=tab==='shop';
-    const groups=[['Скины',SK.map(k=>({k:'skin',id:k.id,n:k.n,src:k.src,price:k.price||0,need:k.need||0}))],['Шапки',COS.filter(c=>c.slot==='hat')],['Лица',COS.filter(c=>c.slot==='mug')],['Усы',COS.filter(c=>c.slot==='face')]];
-    let h=shop?'<p class="hint">Здесь покупается всё для арбуза. Купленное попадает в <b>Инвентарь</b> и остаётся навсегда, даже после перерождения.</p>':'<p class="hint">Твои вещи. Нажми, чтобы надеть или снять. Можно носить скин, шапку, лицо и усы одновременно.</p>';
+    const groups=[['Скины',SK.map(k=>({k:'skin',id:k.id,n:k.n,src:k.src,price:k.price||0,need:k.need||0}))],['Шапки',COS.filter(c=>c.slot==='hat')],['Ушки',COS.filter(c=>c.slot==='ears')],['Лица',COS.filter(c=>c.slot==='mug')],['Усы',COS.filter(c=>c.slot==='face')]];
+    let h=shop?'<p class="hint">Здесь покупается всё для арбуза. Купленное попадает в <b>Инвентарь</b> и остаётся навсегда, даже после перерождения.</p>':'<p class="hint">Твои вещи. Нажми, чтобы надеть или снять. Можно носить скин, ушки, шапку, лицо и усы одновременно.</p>';
     for(const [title,items] of groups){
       const list=items.map(it=>{const st=itemState(it);
         if(shop){const lab=st.own?'Есть в инвентаре':st.lock?'Откроется на '+it.need.toLocaleString('ru-RU')+' кликах':it.price?'Купить за '+fmt(it.price):'Забрать бесплатно';
@@ -636,7 +637,7 @@ function render(){
   draw();
 }
 function wearAcc(){
-  for(const [slot,el] of [['hat',$('accHat')],['mug',$('accMug')],['face',$('accFace')]]){
+  for(const [slot,el] of [['ears',$('accEars')],['hat',$('accHat')],['mug',$('accMug')],['face',$('accFace')]]){
     const c=COS.find(x=>x.id===S.wear[slot]);
     if(!c||!S.own[c.id]){el.hidden=true;continue}
     const p=c.pos[S.skin]||c.pos.melon;
