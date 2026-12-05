@@ -213,7 +213,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   </div>
   <div id="pane"></div>
   <div class="stats" id="stats"></div>
-  <div class="foot"><span><span id="saved">Прогресс сохраняется сам</span> · <span id="ver"></span></span><span><button id="exp">Скопировать сохранение</button> <button id="imp">Загрузить сохранение</button> <button id="reset">Начать заново</button></span></div>
+  <div class="foot"><span><span id="saved">Прогресс сохраняется сам</span> · <span id="ver"></span> <span id="cloudSt"></span></span><span><button id="exp">Скопировать сохранение</button> <button id="imp">Загрузить сохранение</button> <button id="reset">Начать заново</button></span></div>
 </section>
 </main>
 
@@ -262,7 +262,7 @@ const E=[
  {id:'gold',n:'Золотая лихорадка',d:l=>`Золотые арбузы чаще и бонус дольше (${20+6*l} с)`,c:5000,k:10,max:5},
  {id:'luck',n:'Удача бахчи',d:l=>`Каждый клик: ${l}% шанс на мешок семечек`,c:12000,k:9,max:5}
 ];
-const GAME_V=10;
+const GAME_V=11;
 const KEY='arbuz-clicker-v1';
 const SKIN_AT=1000000;
 const COS=[
@@ -401,6 +401,40 @@ function crScene(){
   bl.innerHTML=h;$('crName').textContent=cur?MT[cur].t+' · даст '+fmt(crushVal(cur)):'Конвейер пуст';
 }
 const gain=()=>S.run>=need()?Math.floor(Math.sqrt(S.run/need()))*(S.reb+1):0;let shownG=-1;
+
+
+// ===== ОБЛАКО: сохранение в аккаунт Claude (работает в игре по ссылке Claude) =====
+let cloud=null,cloudLast='',cloudBusy=false,cloudT=0;
+function cloudMsg(t){const e=$('cloudSt');if(e)e.textContent=t}
+async function cloudPush(){
+  if(!cloud||cloudBusy)return;const body=JSON.stringify(S);if(body===cloudLast)return;
+  cloudBusy=true;
+  try{await cloud.set({s:body,t:S.t||Date.now(),v:GAME_V});cloudLast=body;cloudMsg('Облако: сохранено в '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}))}
+  catch(e){cloudMsg('Облако: не удалось сохранить')}
+  cloudBusy=false;
+}
+async function cloudPull(first){
+  if(!cloud)return;
+  try{const snap=await cloud.get();if(!snap.exists){if(first)cloudPush();return}
+    const d=snap.data();if(!d||typeof d.s!=='string')return;
+    const nd=JSON.parse(d.s);if(typeof nd!=='object'||!nd||typeof nd.m!=='number')return;
+    const score=x=>(+x.total||0)+(+x.clicks||0)+(+x.crushed||0);
+    if(score(nd)>score(S)){
+      S=Object.assign(fresh(),nd);cloudLast=d.s;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}
+      skin();render();toast('Загружен прогресс с другого устройства');
+    }else if(score(nd)<score(S))cloudPush();
+  }catch(_){}
+}
+(async()=>{
+  try{
+    if(!window.claude||typeof claude.use!=='function')return;
+    const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    cloud=db.doc('data/users/'+id+'/save');cloudMsg('Облако: подключено');
+    await cloudPull(true);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){save();cloudPush()}else cloudPull(false)});
+  }catch(_){cloud=null}
+})();
 
 // ===== ОНЛАЙН: лобби, ники, лидерборд =====
 const NETP='arbuzclk-',MAXP=8;
@@ -655,7 +689,7 @@ function copyCode(x,code){
   toast('Не вышло. Зажми код пальцем → «Выделить всё» → «Копировать», или нажми «Скачать файл»');
 }
 function loadCode(t){
-  try{t=String(t).trim().replace(/^ARBUZ1:/,'');const d=JSON.parse(decodeURIComponent(escape(atob(t))));if(typeof d!=='object'||d===null||typeof d.m!=='number')throw 0;S=Object.assign(fresh(),d);skin();render();save();$('io').classList.remove('on');toast('Сохранение загружено!');return true}
+  try{t=String(t).trim().replace(/^ARBUZ1:/,'');const d=JSON.parse(decodeURIComponent(escape(atob(t))));if(typeof d!=='object'||d===null||typeof d.m!=='number')throw 0;S=Object.assign(fresh(),d);skin();render();save();cloudPush();$('io').classList.remove('on');toast('Сохранение загружено!');return true}
   catch(_){toast('Код не подходит, проверь, что скопирован целиком');return false}
 }
 $('exp').onclick=()=>{save();const code=saveCode();
@@ -664,7 +698,7 @@ $('exp').onclick=()=>{save();const code=saveCode();
   io('Твоё сохранение','Нажми «Копировать» и сохрани код в заметках или отправь себе. Если копирование не работает — скачай файл или нажми «Поделиться».','Копировать',code,x=>copyCode(x,code),extra)};
 $('imp').onclick=()=>io('Загрузить сохранение','Вставь сюда код сохранения или выбери скачанный файл. Текущий прогресс заменится.','Загрузить','',x=>loadCode(x.value),[['Выбрать файл',()=>$('ioFile').click()]]);
 $('ioFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(loadCode);e.target.value=''};
-$('reset').onclick=()=>ask('Начать заново?','Весь прогресс, включая косточки, будет удалён.',()=>{S=fresh();skin();render();save()});
+$('reset').onclick=()=>ask('Начать заново?','Весь прогресс, включая косточки, будет удалён.',()=>{S=fresh();skin();render();save();cloudLast='';cloudPush()});
 
 // офлайн-доход (до 2 часов, 50%)
 {const away=Math.min((Date.now()-S.t)/1000,7200);const off=perSec()*away*0.5;if(away>60&&off>0){earn(off);setTimeout(()=>toast('Пока тебя не было: +'+fmt(off)+' семечек'),500)}}
@@ -678,6 +712,7 @@ function loop(t){
   if(al){autoAcc+=dt*al;while(autoAcc>=1){autoAcc--;const r=stage.getBoundingClientRect(),m=melon.getBoundingClientRect();hit(m.left-r.left+m.width*(0.25+Math.random()*0.5),m.top-r.top+m.height*(0.25+Math.random()*0.5),true)}}
   if(Date.now()>goldTimer){spawnGold();nextGold()}
   if(L.role){netT+=dt;if(netT>=1){netT=0;if(L.role==='host'){bcastPlayers();friendsStrip();lobbyRefresh()}else if(L.joined){try{L.hostConn.send({t:'s',nick:myNick(),look:myLook(),total:S.total})}catch(_){}}}}
+  if(cloud){cloudT+=dt;if(cloudT>=60){cloudT=0;save();cloudPush()}}
   crT+=dt;if(crT>=crInt(clv('conv'))){crT=0;deliver()}
   if(clv('auto')){autoT+=dt;if(autoT>=10/clv('auto')){autoT=0;crush(true)}}
   acc+=dt;if(acc>0.15){acc=0;draw()}
