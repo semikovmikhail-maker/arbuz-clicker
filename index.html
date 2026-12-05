@@ -54,6 +54,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .melon{border:0;background:none;padding:0;width:min(88vw,460px);aspect-ratio:552/381;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .08s;filter:drop-shadow(0 22px 18px #0007);position:relative}
 .melon:hover{transform:scale(1.03)}
 .melon.hit{transform:scale(.92)}
+.melon #accMug{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 4px 4px #0004)}
 .melon .acc{position:absolute;pointer-events:none;height:auto;filter:drop-shadow(0 6px 6px #0005)}
 .melon img{width:100%;height:100%;display:block;pointer-events:none}
 .glint{position:absolute;inset:0;opacity:0;transition:opacity .4s;pointer-events:none;-webkit-mask:url(melon.webp) center/100% 100%;mask:url(melon.webp) center/100% 100%;background:linear-gradient(110deg,#0000 30%,#d59bffcc 45%,#f3dcff 50%,#d59bffcc 55%,#0000 70%) 0 0/300% 100%;mix-blend-mode:screen}
@@ -104,7 +105,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <div class="clk" id="clk"></div>
   <button class="melon" id="melon" aria-label="Кликнуть по арбузу">
     <span class="aura"></span>
-    <img id="mimg" src="melon.webp" alt="" draggable="false"><span class="glint"></span><img class="acc" id="accHat" alt="" hidden><img class="acc" id="accFace" alt="" hidden>
+    <img id="mimg" src="melon.webp" alt="" draggable="false"><span class="glint"></span><img class="acc" id="accHat" alt="" hidden><img class="acc" id="accMug" alt="" hidden><img class="acc" id="accFace" alt="" hidden>
   </button>
   <div class="fx" id="fx"></div>
   <p class="cap" id="cap">Кликай по арбузу — собирай <b>семечки</b></p>
@@ -236,12 +237,13 @@ const E=[
  {id:'gold',n:'Золотая лихорадка',d:l=>`Золотые арбузы чаще и бонус дольше (${20+6*l} с)`,c:5000,k:10,max:5},
  {id:'luck',n:'Удача бахчи',d:l=>`Каждый клик: ${l}% шанс на мешок семечек`,c:12000,k:9,max:5}
 ];
-const GAME_V=3;
+const GAME_V=4;
 const KEY='arbuz-clicker-v1';
 const SKIN_AT=1000000;
 const COS=[
  {id:'cap',n:'Шапка с пропеллером',slot:'hat',price:1e6,src:'c_cap.webp',pos:{melon:[15.5,-43,36],gold:[22,-36,56]}},
  {id:'mus',n:'Усы',slot:'face',price:1.5e6,src:'c_mus.webp',pos:{melon:[1.5,54.5,24],gold:[26,50,48]}},
+ {id:'face1',n:'Лицо «Хитряга»',slot:'mug',price:0,src:'c_face1.webp',pos:{melon:[13.5,21,40],gold:[20,30,60]}},
  {id:'santa',n:'Новогодняя шапка',slot:'hat',price:0,lim:true,src:'c_santa.webp',pos:{melon:[18,-24,42],gold:[26,-17,64]}}
 ];
 const SK=[{id:'melon',n:'Арбуз',src:'melon.webp',ar:'552/381',need:0},{id:'gold',n:'Золотой шар',src:'gold.webp',ar:'375/400',need:SKIN_AT}];
@@ -380,7 +382,7 @@ function render(){
   }else if(tab==='en'){
     p.innerHTML='<p class="hint">Зачарования — мощные эффекты для арбуза. После первого он начинает сиять.</p><div class="list">'+E.map(e=>{const l=lvl(e.id),mx=l>=e.max;return`<button class="it ench-it${mx?' max':''}" data-k="e" data-id="${e.id}"><span class="ic">${ico('#fff','<path d="M20 5l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><path d="M31 27l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/>')}</span><span><h3>${e.n}<small>ур. ${l}/${e.max}</small></h3><p>${e.d(Math.max(l,1))}${l?'':' (на 1 ур.)'}</p></span><span class="pr" data-c>${mx?'МАКС':fmt(eCost(e))}<small>${mx?'':'цена'}</small></span></button>`}).join('')+'</div>';
   }else if(tab==='cs'){
-    p.innerHTML='<p class="hint">Косметика надевается на арбуз и остаётся навсегда, даже после перерождения. Одна шапка и одни усы одновременно.</p><div class="skins">'+COS.map(c=>{const own=S.own[c.id],on=own&&S.wear[c.slot]===c.id;
+    p.innerHTML='<p class="hint">Косметика надевается на арбуз и остаётся навсегда, даже после перерождения. Можно надеть одну шапку, одно лицо и одни усы одновременно.</p><div class="skins">'+COS.map(c=>{const own=S.own[c.id],on=own&&S.wear[c.slot]===c.id;
       const st=on?'Надето — нажми, чтобы снять':own?'Нажми, чтобы надеть':c.price?'Купить за '+fmt(c.price):'Забрать бесплатно';
       return`<button class="sk cs${on?' on':''}" data-cs="${c.id}">${c.lim?'<em class="lim">Лимитка</em>':''}<img src="${c.src}" alt=""><b>${c.n}</b><span>${st}</span></button>`}).join('')+'</div>';
     p.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{const c=COS.find(x=>x.id===b.dataset.cs);
@@ -422,7 +424,7 @@ function render(){
   draw();
 }
 function wearAcc(){
-  for(const [slot,el] of [['hat',$('accHat')],['face',$('accFace')]]){
+  for(const [slot,el] of [['hat',$('accHat')],['mug',$('accMug')],['face',$('accFace')]]){
     const c=COS.find(x=>x.id===S.wear[slot]);
     if(!c||!S.own[c.id]){el.hidden=true;continue}
     const p=c.pos[S.skin]||c.pos.melon;
